@@ -53,3 +53,18 @@ void loop() {
         Serial.println(t.second);
     }
 }
+```
+
+## Работа с библиотекой
+
+Можно подключить библиотеку из репозитория через `platformio.ini`:
+
+```ini
+[env:uno]
+platform = atmelavr
+board = uno
+framework = arduino
+monitor_speed = 115200
+lib_deps =
+    https://github.com/WellHelga/Ds1302Rtc
+```
