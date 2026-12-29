@@ -1,0 +1,21 @@
+{
+  "name": "Ds1302Rtc",
+  "version": "1.0.0",
+  "description": "Библиотека часов реального времни - DS1302 с чтением и установкой времени, преобразование BCD, проверкой и снятием флага остановки генератора, корректной обработкой ситуации - батарейка села",
+  "keywords": [
+    "ds1302",
+    "rtc",
+    "clock",
+    "bcd",
+    "ram",
+    "non-blocking"
+  ],
+  "authors": [
+    {
+      "name": "Olga Usanova"
+    }
+  ],
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "atmelavr"
+}
