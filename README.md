@@ -66,5 +66,5 @@ board = uno
 framework = arduino
 monitor_speed = 115200
 lib_deps =
-    https://github.com/WellHelga/Ds1302Rtc
+    https://github.com/WellHelga/Ds1302Rtc.git
 ```
