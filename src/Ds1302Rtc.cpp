@@ -12,16 +12,16 @@ const uint8_t REG_WP = 0x8E;
 const uint8_t REG_RAM0 = 0xC0;
 const uint8_t BIT_CH = 0x80;
 }
-
+// Конструктор сохраняет номера выводов и переводит объект в состояние NotReady до begin()
 Ds1302Rtc::Ds1302Rtc(uint8_t pin_rst, uint8_t pin_dat, uint8_t pin_clk)
     : pin_rst(pin_rst),
       pin_dat(pin_dat),
       pin_clk(pin_clk),
       ready(false),
       stopped(false),
-      last_check_ms(0),
       error(Error::NotReady) {}
 
+// Инициализация настраивает пины, снимает защиту записи (WP) и проверяет бит остановки CH
 bool Ds1302Rtc::begin() {
     pinMode(pin_rst, OUTPUT);
     pinMode(pin_clk, OUTPUT);
@@ -35,25 +35,25 @@ bool Ds1302Rtc::begin() {
 
     stopped = (readReg(REG_SEC) & BIT_CH) != 0;
     ready = true;
-    last_check_ms = millis();
     error = stopped ? Error::BatteryOrClockStopped : Error::None;
     return true;
 }
+// Неблокирующая проверка флага остановки генератора CH для вызова из loop()
 void Ds1302Rtc::update() {
     if (!ready) {
         return;
     }
-    last_check_ms = millis();
     stopped = (readReg(REG_SEC) & BIT_CH) != 0;
     error = stopped ? Error::BatteryOrClockStopped : Error::None;
 }
+// Проверяет диапазоны полей, переводит в BCD и записывает дату и время с CH = 0
 bool Ds1302Rtc::setTime(const ClockTime &time) {
     if (!ready) {
         error = Error::NotReady;
         return false;
     }
     if (time.year < 2000 || time.year > 2099 || time.month < 1 || time.month > 12 || time.day < 1 || 
-				time.day > 31 || time.hour > 23 || time.minute > 59 || time.second > 59) {
+		time.day > 31 || time.hour > 23 || time.minute > 59 || time.second > 59) {
         error = Error::BadNumber;
         return false;
     }
@@ -69,6 +69,7 @@ bool Ds1302Rtc::setTime(const ClockTime &time) {
     error = Error::None;
     return true;
 }
+// Читает регистры времени и даты, маскирует служебные биты и переводит из BCD, при CH = 1 возвращает false
 bool Ds1302Rtc::getTime(ClockTime &outTime) const {
     if (!ready) {
         error = Error::NotReady;
@@ -92,9 +93,11 @@ bool Ds1302Rtc::getTime(ClockTime &outTime) const {
     error = Error::None;
     return true;
 }
+// Возвращает закешированный флаг остановки генератора
 bool Ds1302Rtc::isClockStopped() const {
     return stopped;
 }
+// Сбрасывает бит остановки CH и проверяет, запустился ли генератор
 bool Ds1302Rtc::startClock() {
     if (!ready) {
         error = Error::NotReady;
@@ -106,6 +109,7 @@ bool Ds1302Rtc::startClock() {
     error = stopped ? Error::BatteryOrClockStopped : Error::None;
     return !stopped;
 }
+// Записывает один байт в выбранный слот энергонезависимой RAM
 bool Ds1302Rtc::writeRam(uint8_t slot, uint8_t value) {
     if (!ready) {
         error = Error::NotReady;
@@ -119,6 +123,7 @@ bool Ds1302Rtc::writeRam(uint8_t slot, uint8_t value) {
     error = Error::None;
     return true;
 }
+// Читает один байт из выбранного слота энергонезависимой RAM
 bool Ds1302Rtc::readRam(uint8_t slot, uint8_t &outValue) const {
     if (!ready) {
         error = Error::NotReady;
@@ -132,12 +137,15 @@ bool Ds1302Rtc::readRam(uint8_t slot, uint8_t &outValue) const {
     error = Error::None;
     return true;
 }
+// Возвращает код последней ошибки
 Ds1302Rtc::Error Ds1302Rtc::lastError() const {
     return error;
 }
+// Переводит десятичное число  в упакованный формат BCD
 uint8_t Ds1302Rtc::toBcd(uint8_t n) {
     return static_cast<uint8_t>(((n / 10) << 4) | (n % 10));
 }
+// Переводит BCD в десятичное число
 uint8_t Ds1302Rtc::fromBcd(uint8_t bcd) {
     const uint8_t tens = static_cast<uint8_t>((bcd >> 4) & 0x0F);
     const uint8_t ones = static_cast<uint8_t>(bcd & 0x0F);
@@ -147,6 +155,7 @@ uint8_t Ds1302Rtc::fromBcd(uint8_t bcd) {
     }
     return static_cast<uint8_t>(tens * 10 + ones);
 }
+// Отправляет 8 бит по линии DAT младшим битом вперёд
 void Ds1302Rtc::sendByte(uint8_t byteVal) const {
     pinMode(pin_dat, OUTPUT);
 
@@ -157,6 +166,7 @@ void Ds1302Rtc::sendByte(uint8_t byteVal) const {
         digitalWrite(pin_clk, LOW);
     }
 }
+// Принимает 8 бит с линии DAT младшим битом вперёд
 uint8_t Ds1302Rtc::recvByte() const {
     pinMode(pin_dat, INPUT);
     uint8_t result = 0;
@@ -170,6 +180,7 @@ uint8_t Ds1302Rtc::recvByte() const {
     }
     return result;
 }
+// Выполняет цикл записи байта в регистр или слот RAM, бит 0 адреса сбрасывается в 0
 void Ds1302Rtc::writeReg(uint8_t addr, uint8_t val) const {
     digitalWrite(pin_clk, LOW);
     digitalWrite(pin_rst, HIGH);
@@ -179,6 +190,7 @@ void Ds1302Rtc::writeReg(uint8_t addr, uint8_t val) const {
 
     digitalWrite(pin_rst, LOW);
 }
+// Выполняет цикл чтения байта из регистра или слота RAM, бит 0 адреса выставляется в 1
 uint8_t Ds1302Rtc::readReg(uint8_t addr) const {
     digitalWrite(pin_clk, LOW);
     digitalWrite(pin_rst, HIGH);
