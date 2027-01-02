@@ -10,15 +10,15 @@ void setup() {
 
     if (rtc.isClockStopped()) {
         rtc.startClock();
-        Ds1302Rtc::ClockTime startTime{2026, 12, 29, 12, 0, 0};
+        Ds1302Rtc::ClockTime startTime{2026, 12, 30, 13, 15, 0};
         rtc.setTime(startTime);
     }
-    rtc.writeRam(0, 42);
-    uint8_t ramVal = 0;
-    if (rtc.readRam(0, ramVal)) {
-        Serial.print(F("RAM[0]:"));
-        Serial.println(ramVal);
-    }
+    uint8_t boots = 0;
+    rtc.readRam(0, boots);
+    boots++;
+    rtc.writeRam(0, boots);
+    Serial.print(F("Загрузок: "));
+    Serial.println(boots);
 }
 void loop() {
     rtc.update();
