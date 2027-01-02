@@ -18,7 +18,7 @@ void loop() {
 
     if (digitalRead(BTN_PIN) == LOW) {
         rtc.startClock();
-        ds1302::Ds1302Rtc::ClockTime startTime{2026, 12, 30, 12, 0, 0};
+        ds1302::Ds1302Rtc::ClockTime startTime{2026, 12, 30, 13, 15, 0};
         rtc.setTime(startTime);
     }
     if (rtc.isClockStopped()) {
