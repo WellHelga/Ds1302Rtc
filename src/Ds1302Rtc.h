@@ -51,12 +51,11 @@ public:
     Error lastError() const;
 private:
     uint8_t pin_rst;
-		uint8_t pin_dat;
+	uint8_t pin_dat;
     uint8_t pin_clk;
 
     bool ready;
     mutable bool stopped;
-    unsigned long last_check_ms;
     mutable Error error;
 
     static uint8_t toBcd(uint8_t n);
